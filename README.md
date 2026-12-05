@@ -48,7 +48,7 @@ Result | LONGINT | `0` on success. Otherwise a Ghostscript code from `gserrors.h
 
 Element 0 of `options` is passed too, as Ghostscript's program-name slot, and is ignored (see Requirements above).
 
-Text encoding is handled for you: **on macOS** the array is passed as UTF-8, **on Windows** as UTF-16LE. Non-ASCII file paths and arguments work on both platforms without extra handling.
+Text encoding is handled for you: the array is converted to UTF-8 on both macOS and Windows. On Windows, Ghostscript 10.01 and later (this plugin bundles 10.05.1) convert UTF-8 file names to UTF-16 and open them with `_wfopen`; on macOS (and everywhere else) UTF-8 is the local encoding. Non-ASCII file paths and arguments therefore work on both platforms without extra handling. Do not downgrade the bundled `gsdll64.dll` below 10.01, or non-ASCII paths will fail again with `-12` (`gs_error_ioerror`).
 
 After the job, `GS` always calls `gsapi_exit` (which finishes writing the output file) and deletes the Ghostscript instance. The result is the code from `gsapi_init_with_args` only: an error reported by `gsapi_exit` itself is not returned.
 
