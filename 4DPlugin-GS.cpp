@@ -68,29 +68,25 @@ void GS(PA_PluginParameters params) {
 
         void *minst = NULL;/* must be initialised to NULL, else crash */
 
-    #if VERSIONMAC
+        /* Ghostscript's "UTF16LE" argument mode does not round-trip non-ASCII
+           characters: each codepoint is truncated to its low byte on the way
+           into the interpreter, so "café.ps" reaches the file layer as the
+           single byte 0xE9 instead of the UTF-8 sequence C3 A9 (and a euro
+           sign arrives as 0xAC). Ghostscript 10.01 and later resolve file
+           names by converting UTF-8 to UTF-16 and calling _wfopen, so UTF-8
+           is the encoding that survives a non-ASCII path on Windows -- and it
+           is already what macOS uses. Both platforms therefore marshal the
+           options array as UTF-8. */
         std::vector<std::string>_gsargv;
-    #else
-        std::vector<std::wstring>_gsargv;
-    #endif
-
         std::vector<char *>gsargv;
 
         for(unsigned int i = 0;i < Param1.getSize();++i)
         {
-    #if VERSIONMAC
             std::string _argv;
             CUTF8String _u8;
             Param1.copyUTF8StringAtIndex(&_u8, i);
             _argv = std::string((const char *)_u8.c_str(), _u8.length());
-    #else
-            std::wstring _argv;
-            CUTF16String _u16;
-            Param1.copyUTF16StringAtIndex(&_u16, i);
-            _argv = std::wstring((const wchar_t *)_u16.c_str(), _u16.length());
-    #endif
             _gsargv.push_back(_argv);
-
         }
 
         for(unsigned int i = 0;i < Param1.getSize();++i)
@@ -116,11 +112,7 @@ void GS(PA_PluginParameters params) {
 
             if(gsapi_new_instance(&minst, NULL) == 0)
             {
-    #if VERSIONMAC
                 gsapi_set_arg_encoding(minst, GS_ARG_ENCODING_UTF8);
-    #else
-                gsapi_set_arg_encoding(minst, GS_ARG_ENCODING_UTF16LE);
-    #endif
 
                 returnValue.setIntValue(gsapi_init_with_args(minst, gsargc, gsargv.data()));
 
